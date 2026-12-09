@@ -20,6 +20,22 @@ Přepínač **Obrázek / 3D model** v hlavičce. 3D režim nařeže autíčko ap
 Vstup: fotky bok + předek (+ shora) na jednobarevném pozadí, nebo 3D sken OBJ/STL/GLB/PLY
 (např. z RealityScan: 50–100 fotek dokola, výpočet na grafice). Na serveru v Dockeru se režim nezobrazuje.
 
+## Stavby (domečky, garáže, věže se zámky)
+
+Záložka **Stavby**: z popisu stavby (budovy, otvory, střechy, nápisy) udělá díly se zámky pro laser.
+Vlevo nastavíš tloušťku, kerf a délku čepu a případně jinou tloušťku jednotlivé stěny. Zámky, drážky
+v podstavci i rozložení na listy se přepočítají, každá tloušťka jde na vlastní listy.
+
+Tvar navrhuje Claude přes MCP (Claude Desktop): v `claude_desktop_config.json` přidej
+
+```json
+{"mcpServers": {"preklizka": {"command": "C:\\cesta\\k\\Preklizka.exe", "args": ["--mcp"]}}}
+```
+
+a napiš třeba „navrhni hasičárnu s věží na hadice“. Projekty se ukládají do složky `Preklizka_stavby`
+vedle exe, otevřená appka změny do 2 s sama načte. Formát projektu popisuje nástroj `navod`
+(`app/stavby.py`, proměnná `NAVOD`), vzor je `app/stavby_vzory/hasicarna.json`.
+
 ## AI pomocník
 
 - **Pozadí pryč** (kreslený obrázek / fotka), **Vybrat kliknutím** (ohraničit postavu tažením, klik přidá, Shift+klik ubere),

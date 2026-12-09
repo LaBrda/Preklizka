@@ -3,6 +3,8 @@ __pycache__/
 .env
 web/index.html
 web/3d.html
+web/stavby_app.html
+Preklizka_stavby/
 Preklizka_modely/
 selftest.log
 Preklizka.log

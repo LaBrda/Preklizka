@@ -1,0 +1,304 @@
+<title>Vrstvy Studio – Stavby</title>
+<style>
+/* Stavby: vlevo materiál a tloušťky, vpravo 3D náhled a listy pro laser. Tvar navrhuje Claude přes MCP (nebo JSON níž). */
+:root{
+  --bg:#f3efe8; --surface:#fbf9f5; --panel:#fbf9f5; --line:#ddd5c8; --fg:#23211e; --muted:#6c665d; --sheet:#fff;
+  --cut:#c43a1a; --engrave:#2b55c9; --accent:#b5481f; --accent-fg:#fff;
+  --body:system-ui,-apple-system,"Segoe UI",sans-serif; --mono:ui-monospace,Consolas,monospace;
+}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font-family:var(--body);font-size:15px;line-height:1.45;padding:20px 16px 40px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font:700 2rem/1 var(--body);margin:0}
+h1 small{font-size:.5em;color:var(--muted);font-weight:500}
+.ver{font:500 .85rem var(--mono);color:var(--muted)}
+.appsw{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.appsw a,.appsw span{font-weight:600;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;color:var(--muted);text-decoration:none}
+.appsw span{background:var(--fg);color:var(--bg)}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.sec{display:flex;flex-direction:column;gap:8px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.f label{font-size:12px;color:var(--muted)}
+.f input,.f select,textarea{font:500 13px var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.f.wide{grid-column:1/-1}
+table.th{width:100%;border-collapse:collapse;font-size:13px}
+table.th td{padding:2px 4px;vertical-align:middle}
+table.th td:first-child{color:var(--muted)}
+table.th input{width:64px;font:500 13px var(--mono);padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--sheet);color:var(--fg)}
+table.th tr.b td{padding-top:8px;font-weight:600;color:var(--fg)}
+.btn{font:600 14px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:7px;padding:8px 12px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-size:13px;color:var(--muted)}
+.status.dirty{color:var(--accent)}
+.banner{border:1px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.warn{font-size:13px;margin:0;padding-left:18px;color:var(--cut)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+#view{width:100%;height:520px;border-radius:8px;background:var(--sheet);display:block;touch-action:none}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sheets figure{margin:0;display:flex;flex-direction:column;gap:4px}
+.sheets img{width:100%;background:#fff;border:1px solid var(--line);border-radius:6px}
+.sheets figcaption{font-size:12px;color:var(--muted)}
+table.parts{width:100%;border-collapse:collapse;font:12.5px var(--mono)}
+table.parts td,table.parts th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}
+details summary{cursor:pointer;font-size:13px;color:var(--muted)}
+textarea{height:260px;resize:vertical}
+code{font-family:var(--mono);font-size:12px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Vrstvy Studio <small>stavby se zámky</small> <span class="ver">v__VERSION__</span></h1>
+    <nav class="appsw" aria-label="Režim"><a href="/">Obrázek</a><a href="3d" id="nav3d" hidden>3D model</a><span aria-current="page">Stavby</span></nav>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Stavba a materiál">
+      <div class="sec">
+        <h2>Stavba</h2>
+        <div class="f"><select id="pick" aria-label="Uložené stavby"></select></div>
+        <div class="row"><span class="status" id="status">načítám…</span></div>
+        <div class="banner" id="ext" hidden><span>Stavba se změnila mimo appku (Claude).</span><button class="btn" id="extLoad" type="button">Načíst</button></div>
+      </div>
+
+      <div class="sec">
+        <h2>Materiál</h2>
+        <div class="fields">
+          <div class="f"><label for="mT">Tloušťka (mm)</label><input id="mT" type="number" step="0.05" min="1" max="12"></div>
+          <div class="f"><label for="mK">Kerf (mm)</label><input id="mK" type="number" step="0.01" min="0" max="1"></div>
+          <div class="f"><label for="mC">Délka čepu (mm)</label><input id="mC" type="number" step="1" min="4" max="40"></div>
+          <div class="f"><label for="mW">List (mm)</label><input id="mW" type="text" placeholder="600×400"></div>
+        </div>
+        <p class="hint">Větší kerf = těsnější spoj. Nejdřív vyřízni test spoje.</p>
+      </div>
+
+      <div class="sec">
+        <h2>Tloušťky dílů</h2>
+        <p class="hint">Prázdné = výchozí tloušťka. Zámky na protějších dílech se přepočítají, vnější rozměry zůstanou.</p>
+        <table class="th" id="thk"></table>
+      </div>
+
+      <div class="sec">
+        <div class="row">
+          <button class="btn primary" id="save" type="button">Uložit</button>
+          <button class="btn" id="dlSheets" type="button">Stáhnout listy</button>
+          <button class="btn" id="dlTest" type="button">Test spoje</button>
+        </div>
+        <ul class="warn" id="warn"></ul>
+      </div>
+
+      <details class="sec">
+        <summary>Projekt (JSON)</summary>
+        <textarea id="json" spellcheck="false" aria-label="Projekt JSON"></textarea>
+        <div class="row"><button class="btn" id="jsonApply" type="button">Použít</button><span class="status" id="jsonMsg"></span></div>
+      </details>
+
+      <details class="sec">
+        <summary>Jak připojit Clauda</summary>
+        <p class="hint">Claude Desktop → Nastavení → Vývojář → Upravit konfiguraci a do <code>claude_desktop_config.json</code> přidej:</p>
+        <textarea id="mcpCfg" readonly style="height:110px"></textarea>
+        <p class="hint">Restartuj Claude Desktop. Pak stačí napsat „navrhni mi hasičárnu s věží“. Stavby se ukládají do <code id="dir"></code>.</p>
+      </details>
+    </aside>
+
+    <section class="panel" aria-label="Náhled">
+      <canvas id="view" aria-label="3D náhled stavby"></canvas>
+      <p class="hint">Táhni myší pro otočení, kolečko přibližuje, pravé tlačítko posouvá. Červená = řez, modrá = gravír.</p>
+      <div class="sheets" id="sheets"></div>
+      <table class="parts" id="parts"></table>
+    </section>
+  </div>
+</div>
+
+<!--VENDOR-->
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let id = "", proj = null, loadedAt = 0, dirty = false, res = null, timer = 0, seq = 0;
+  const WALLS = [["predni", "přední"], ["zadni", "zadní"], ["leva", "levá"], ["prava", "pravá"]];
+
+  // ---------- 3D
+  const canvas = $("view");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(-300, 600, 500); scene.add(sun);
+  const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);   // stavba: z nahoru -> three: y nahoru
+  let fitted = false;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+  const matWall = new THREE.MeshStandardMaterial({ color: 0xdcb787, roughness: 0.85, side: THREE.DoubleSide });
+  const matRoof = new THREE.MeshStandardMaterial({ color: 0xb8433a, roughness: 0.8, side: THREE.DoubleSide });
+  const matBase = new THREE.MeshStandardMaterial({ color: 0xc8a272, roughness: 0.9, side: THREE.DoubleSide });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x5a3d1e });
+  function draw3d(sc) {
+    while (root.children.length) { const c = root.children.pop(); c.geometry && c.geometry.dispose(); }
+    const box = new THREE.Box3();
+    for (const P of sc) {
+      const sh = new THREE.Shape(P.obrys[0].map(([x, y]) => new THREE.Vector2(x, y)));
+      for (const h of P.diry) sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: P.t, bevelEnabled: false, curveSegments: 1 });
+      const [o, U, V, N] = P.baze;
+      const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...U), new THREE.Vector3(...V), new THREE.Vector3(...N)).setPosition(...o);
+      g.applyMatrix4(m);
+      const mesh = new THREE.Mesh(g, /střecha/.test(P.nazev) ? matRoof : P.nazev === "podstavec" ? matBase : matWall);
+      root.add(mesh);
+      root.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeMat));
+      g.computeBoundingBox(); box.union(g.boundingBox);
+    }
+    if (!fitted && !box.isEmpty()) {
+      fitted = true;
+      const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+      const tc = new THREE.Vector3(c.x, c.z, -c.y);
+      controls.target.copy(tc);
+      camera.position.set(tc.x - s * 0.55, tc.y + s * 0.55, tc.z + s * 0.95);
+      camera.far = s * 20; camera.updateProjectionMatrix();
+    }
+  }
+
+  // ---------- projekt <-> formulář
+  const num = (v) => (v === "" || v == null ? null : +v);
+  function fillForm() {
+    const m = proj.material || {}, l = proj.list || {};
+    $("mT").value = m.tloustka ?? 3; $("mK").value = m.kerf ?? 0.15; $("mC").value = proj.cep ?? 10;
+    $("mW").value = `${l.sirka ?? 600}×${l.vyska ?? 400}`;
+    const rows = [];
+    if (proj.podstavec !== false) rows.push(`<tr><td>podstavec</td><td><input data-k="pod" type="number" step="0.05" value="${(proj.podstavec || {}).tloustka ?? ""}"></td></tr>`);
+    (proj.budovy || []).forEach((b, i) => {
+      rows.push(`<tr class="b"><td colspan="2">${(b.nazev || "budova " + (i + 1)).replace(/</g, "&lt;")}</td></tr>`);
+      for (const [w, lbl] of WALLS) {
+        const s = (b.steny || {})[w] || {};
+        if (s.vynechat) continue;
+        const gable = (b.strecha || {}).typ === "sedlova" && (((b.strecha.hreben || "sirka") === "sirka") ? ["leva", "prava"] : ["predni", "zadni"]).includes(w);
+        rows.push(`<tr><td>${lbl} stěna${gable ? " (štít)" : ""}</td><td><input data-b="${i}" data-w="${w}" type="number" step="0.05" value="${s.tloustka ?? ""}"></td></tr>`);
+      }
+      if ((b.strecha || {}).typ !== "zadna") rows.push(`<tr><td>střecha</td><td><input data-b="${i}" data-w="strecha" type="number" step="0.05" value="${(b.strecha || {}).tloustka ?? ""}"></td></tr>`);
+    });
+    $("thk").innerHTML = rows.join("");
+    $("thk").querySelectorAll("input").forEach((e) => { e.placeholder = $("mT").value; e.addEventListener("input", fromForm); });
+    $("json").value = JSON.stringify(proj, null, 2);
+  }
+  function fromForm() {
+    proj.material = Object.assign(proj.material || {}, { tloustka: num($("mT").value) ?? 3, kerf: num($("mK").value) ?? 0 });
+    proj.cep = num($("mC").value) ?? 10;
+    const wh = $("mW").value.split(/[x×*,; ]+/).map(Number).filter((x) => x > 0);
+    if (wh.length === 2) proj.list = Object.assign(proj.list || {}, { sirka: wh[0], vyska: wh[1] });
+    $("thk").querySelectorAll("input").forEach((e) => {
+      e.placeholder = $("mT").value;
+      const v = num(e.value);
+      if (e.dataset.k === "pod") { if (proj.podstavec !== false) { proj.podstavec = proj.podstavec || {}; proj.podstavec.tloustka = v; } return; }
+      const b = proj.budovy[+e.dataset.b];
+      if (e.dataset.w === "strecha") { b.strecha = b.strecha || { typ: "plocha" }; b.strecha.tloustka = v; }
+      else { b.steny = b.steny || {}; b.steny[e.dataset.w] = b.steny[e.dataset.w] || {}; b.steny[e.dataset.w].tloustka = v; }
+    });
+    $("json").value = JSON.stringify(proj, null, 2);
+    setDirty(true); schedule();
+  }
+  ["mT", "mK", "mC", "mW"].forEach((k) => $(k).addEventListener("input", fromForm));
+  function setDirty(d) {
+    dirty = d;
+    $("status").textContent = d ? "neuložené změny" : "uloženo";
+    $("status").classList.toggle("dirty", d);
+  }
+
+  // ---------- výpočet
+  function schedule() { clearTimeout(timer); timer = setTimeout(compute, 250); }
+  async function compute() {
+    const my = ++seq;
+    try {
+      const r = await fetch("api/stavby-vypocet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projekt: proj }) });
+      const j = await r.json();
+      if (my !== seq) return;
+      if (!r.ok) { $("warn").innerHTML = `<li>${(j.detail || "Chyba výpočtu").replace(/</g, "&lt;")}</li>`; return; }
+      res = j; show();
+    } catch (e) { $("warn").innerHTML = `<li>Server neodpovídá: ${e.message}</li>`; }
+  }
+  const svgUrl = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+  function show() {
+    draw3d(res.scena);
+    $("warn").innerHTML = res.varovani.map((w) => `<li>${w.replace(/</g, "&lt;")}</li>`).join("");
+    $("sheets").innerHTML = res.listy.map((s, i) => `<figure><img alt="List ${i + 1}" src="${svgUrl(s)}"><figcaption>List ${i + 1} · překližka ${res.listy_tl[i]} mm</figcaption></figure>`).join("") +
+      `<figure><img alt="Test spoje" src="${svgUrl(res.test)}"><figcaption>Test spoje</figcaption></figure>`;
+    $("parts").innerHTML = "<tr><th>díl</th><th>rozměr</th><th>tl.</th><th>list</th></tr>" +
+      res.dily.map((d) => `<tr><td>${d.nazev.replace(/</g, "&lt;")}</td><td>${d.sirka}×${d.vyska}</td><td>${d.tloustka}</td><td>${d.list ?? "–"}</td></tr>`).join("");
+  }
+
+  // ---------- soubory
+  async function list(sel) {
+    const j = await (await fetch("api/stavby", { cache: "no-store" })).json();
+    $("dir").textContent = j.slozka;
+    $("pick").innerHTML = j.stavby.map((s) => `<option value="${s.id}">${s.nazev.replace(/</g, "&lt;")}</option>`).join("");
+    const want = sel || localStorage.getItem("stavba") || (j.stavby[0] || {}).id;
+    if (want) { $("pick").value = want; await open(want); }
+    else $("status").textContent = "zatím žádná stavba – požádej Clauda";
+  }
+  async function open(pid) {
+    const r = await fetch("api/stavby/" + encodeURIComponent(pid), { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    id = pid; proj = j.projekt; loadedAt = j.zmeneno; fitted = false;
+    try { localStorage.setItem("stavba", pid); } catch (e) {}
+    $("ext").hidden = true; fillForm(); setDirty(false); compute();
+  }
+  $("pick").addEventListener("change", () => { if (!dirty || confirm("Zahodit neuložené změny?")) open($("pick").value); else $("pick").value = id; });
+  $("save").addEventListener("click", async () => {
+    const r = await fetch("api/stavby/" + encodeURIComponent(id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projekt: proj }) });
+    if (r.ok) { loadedAt = (await r.json()).zmeneno; setDirty(false); $("ext").hidden = true; }
+  });
+  $("extLoad").addEventListener("click", () => open(id));
+  setInterval(async () => {                                  // Claude mění soubor přes MCP -> načíst
+    if (!id || document.hidden) return;
+    try {
+      const j = await (await fetch("api/stavby", { cache: "no-store" })).json();
+      const cur = j.stavby.find((s) => s.id === id);
+      if (j.stavby.length !== $("pick").options.length) {
+        const keep = $("pick").value;
+        $("pick").innerHTML = j.stavby.map((s) => `<option value="${s.id}">${s.nazev.replace(/</g, "&lt;")}</option>`).join("");
+        $("pick").value = keep;
+        const newest = j.stavby[0];
+        if (newest && newest.id !== id && newest.zmeneno > loadedAt && !dirty) { $("pick").value = newest.id; open(newest.id); return; }
+      }
+      if (cur && cur.zmeneno > loadedAt + 0.01) { if (dirty) $("ext").hidden = false; else open(id); }
+    } catch (e) {}
+  }, 2000);
+
+  $("jsonApply").addEventListener("click", () => {
+    try { proj = JSON.parse($("json").value); fillForm(); setDirty(true); compute(); $("jsonMsg").textContent = ""; }
+    catch (e) { $("jsonMsg").textContent = "Chyba v JSON: " + e.message; }
+  });
+
+  async function saveText(name, text) {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.save_file) return api.save_file(name, text);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const base = () => (proj && proj.nazev ? proj.nazev : id).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w-]+/g, "_");
+  $("dlSheets").addEventListener("click", async () => { if (!res) return; for (let i = 0; i < res.listy.length; i++) await saveText(`${base()}_list${i + 1}_${res.listy_tl[i]}mm.svg`, res.listy[i]); });
+  $("dlTest").addEventListener("click", () => res && saveText(`test_spoje_${$("mT").value}_${$("mK").value}.svg`, res.test));
+
+  // ---------- režim exe / server
+  fetch("api/health").then((r) => r.json()).then((h) => {
+    $("nav3d").hidden = h.mode !== "exe";
+    const exe = h.mode === "exe";
+    $("mcpCfg").value = JSON.stringify({ mcpServers: { preklizka: exe ? { command: h.exe || "C:\\cesta\\k\\Preklizka.exe", args: ["--mcp"] } : { command: "python", args: ["app/mcp_stavby.py"] } } }, null, 2);
+  }).catch(() => {});
+  list();
+})();
+</script>

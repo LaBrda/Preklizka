@@ -1,0 +1,51 @@
+{
+  "nazev": "Hasičárna",
+  "material": {"tloustka": 3, "kerf": 0.15},
+  "cep": 10,
+  "list": {"sirka": 600, "vyska": 400, "mezera": 4},
+  "podstavec": {"okraj": 20, "pred": 60,
+    "gravir": [
+      {"x": 145.7, "y": 8, "sirka": 2, "vyska": 7}, {"x": 145.7, "y": 22, "sirka": 2, "vyska": 7}, {"x": 145.7, "y": 36, "sirka": 2, "vyska": 7},
+      {"x": 242.3, "y": 8, "sirka": 2, "vyska": 7}, {"x": 242.3, "y": 22, "sirka": 2, "vyska": 7}, {"x": 242.3, "y": 36, "sirka": 2, "vyska": 7}
+    ]},
+  "budovy": [
+    {
+      "nazev": "věž", "x": 0, "y": 0, "sirka": 70, "hloubka": 70, "vyska": 260,
+      "strecha": {"typ": "sedlova", "sklon": 40, "presah": 6, "hreben": "sirka"},
+      "steny": {
+        "predni": {"otvory": [
+          {"tvar": "oblouk", "x": 20, "y": 0, "sirka": 30, "vyska": 58},
+          {"tvar": "oblouk", "x": 28, "y": 100, "sirka": 14, "vyska": 32},
+          {"tvar": "oblouk", "x": 28, "y": 160, "sirka": 14, "vyska": 32},
+          {"tvar": "obdelnik", "x": 13, "y": 212, "sirka": 44, "vyska": 4, "opakovat": {"pocet": 4, "dx": 0, "dy": 9}}]},
+        "zadni": {"otvory": [
+          {"tvar": "oblouk", "x": 28, "y": 130, "sirka": 14, "vyska": 32},
+          {"tvar": "obdelnik", "x": 13, "y": 212, "sirka": 44, "vyska": 4, "opakovat": {"pocet": 4, "dx": 0, "dy": 9}}]},
+        "leva": {"otvory": [
+          {"tvar": "kruh", "x": 35, "y": 195, "prumer": 4.2},
+          {"tvar": "obdelnik", "x": 13, "y": 212, "sirka": 44, "vyska": 4, "opakovat": {"pocet": 4, "dx": 0, "dy": 9}},
+          {"tvar": "kruh", "x": 35, "y": 272, "prumer": 12}]},
+        "prava": {"otvory": [
+          {"tvar": "kruh", "x": 35, "y": 195, "prumer": 4.2},
+          {"tvar": "obdelnik", "x": 13, "y": 212, "sirka": 44, "vyska": 4, "opakovat": {"pocet": 4, "dx": 0, "dy": 9}},
+          {"tvar": "kruh", "x": 35, "y": 272, "prumer": 12}]}
+      }
+    },
+    {
+      "nazev": "garáž", "x": 70, "y": 0, "sirka": 210, "hloubka": 150, "vyska": 110,
+      "strecha": {"typ": "plocha"},
+      "steny": {
+        "predni": {
+          "otvory": [
+            {"tvar": "obdelnik", "x": 16.7, "y": 0, "sirka": 80, "vyska": 80},
+            {"tvar": "obdelnik", "x": 113.3, "y": 0, "sirka": 80, "vyska": 80}],
+          "napisy": [{"text": "HASIČI", "x": 105, "y": 94, "vyska": 13}]},
+        "zadni": {"otvory": [
+          {"tvar": "obdelnik", "x": 45, "y": 50, "sirka": 36, "vyska": 28},
+          {"tvar": "obdelnik", "x": 129, "y": 50, "sirka": 36, "vyska": 28}]},
+        "leva": {},
+        "prava": {"otvory": [{"tvar": "obdelnik", "x": 55, "y": 50, "sirka": 40, "vyska": 28}]}
+      }
+    }
+  ]
+}
