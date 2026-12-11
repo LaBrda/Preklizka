@@ -1,0 +1,232 @@
+<title>BLT – Puzzle</title>
+<style>
+/* Puzzle: řezné linky skládačky jako SVG. Každá hrana je v souboru jen jednou (laser nejede dvakrát). */
+:root{
+  --bg:#f3efe8; --panel:#fbf9f5; --line:#ddd5c8; --fg:#23211e; --muted:#6c665d; --sheet:#fff;
+  --accent:#b5481f; --accent-fg:#fff; --body:system-ui,-apple-system,"Segoe UI",sans-serif; --mono:ui-monospace,Consolas,monospace;
+}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+body{font-family:var(--body);font-size:15px;line-height:1.45;padding:20px 16px 40px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font:700 2rem/1 var(--body);margin:0}
+h1 small{font-size:.5em;color:var(--muted);font-weight:500}
+.ver{font:500 .85rem var(--mono);color:var(--muted)}
+.appsw{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.appsw a,.appsw span{font-weight:600;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;color:var(--muted);text-decoration:none}
+.appsw span{background:var(--fg);color:var(--bg)}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.sec{display:flex;flex-direction:column;gap:8px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label{font-size:12px;color:var(--muted)}
+.f input,.f select{font:500 13px var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--fg);min-width:0;width:100%;box-sizing:border-box}
+.f input[type=range]{padding:0}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.types button{font:600 12px var(--body);border:1px solid var(--line);background:var(--sheet);color:var(--fg);border-radius:7px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.types button svg{width:54px;height:30px}
+.types button[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--accent)}
+.btn{font:600 14px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:7px;padding:8px 12px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+#out{width:100%;background:#fff;border-radius:8px;display:block}
+#info{font:12.5px var(--mono);color:var(--muted);margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>BLT <small>Burdor Laser Tool · puzzle</small> <span class="ver">v__VERSION__</span></h1>
+    <nav class="appsw" id="appsw" aria-label="Režim"><a href="/">Obrázek</a><a href="3d" id="nav3d" hidden>3D model</a><a href="stavby">Stavby</a><span aria-current="page">Puzzle</span></nav>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Nastavení puzzle">
+      <div class="sec">
+        <h2>Rozměr</h2>
+        <div class="fields">
+          <div class="f"><label for="W">Šířka (mm)</label><input id="W" type="number" min="20" value="300"></div>
+          <div class="f"><label for="H">Výška (mm)</label><input id="H" type="number" min="20" value="200"></div>
+          <div class="f"><label for="NX">Dílků v X</label><input id="NX" type="number" min="1" max="60" value="6"></div>
+          <div class="f"><label for="NY">Dílků v Y</label><input id="NY" type="number" min="1" max="60" value="4"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h2>Zámek</h2>
+        <div class="types" id="types"></div>
+      </div>
+
+      <div class="sec">
+        <h2>Tvar</h2>
+        <div class="fields">
+          <div class="f"><label for="S">Velikost zámku: <span id="Sv"></span> %</label><input id="S" type="range" min="10" max="40" value="24"></div>
+          <div class="f"><label for="J">Nepravidelnost: <span id="Jv"></span> %</label><input id="J" type="range" min="0" max="100" value="40"></div>
+          <div class="f"><label for="R">Zaoblení rohů (mm)</label><input id="R" type="number" min="0" step="1" value="0" title="0 = ostré rohy"></div>
+          <div class="f"><label for="F">Rámeček (mm)</label><input id="F" type="number" min="0" step="1" value="15" title="0 = bez rámečku; jinak se kolem puzzle vyřízne rám této šířky"></div>
+          <div class="f wide"><label for="SEED">Náhoda (číslo)</label><div class="row"><input id="SEED" type="number" value="1" style="flex:1"><button class="btn" id="dice" type="button" title="Jiné rozložení">🎲</button></div></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="BACK" checked> záda (deska velká jako rámeček, nalepí se pod něj)</label>
+        <label class="chk"><input type="checkbox" id="NUM"> čísla dílků (gravír)</label>
+      </div>
+
+      <div class="sec">
+        <div class="row">
+          <button class="btn primary" id="dl" type="button">Stáhnout SVG</button>
+        </div>
+        <p class="hint">Červená = řez, modrá = gravír. Sousední dílky sdílí jednu linku, takže kerf se neřeší: mezera mezi dílky je přesně šířka paprsku.</p>
+      </div>
+    </aside>
+
+    <section class="panel" aria-label="Náhled">
+      <svg id="out" role="img" aria-label="Náhled puzzle"></svg>
+      <p id="info"></p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- tvary zámků v jednotkách velikosti zámku t; hrana jde po u, zámek vystupuje do +v
+  // Každý tvar vrací body od levého kraje krčku po pravý (u kolem 0). jit(k) = náhodná odchylka.
+  function bez(p0, p1, p2, p3, n = 14) {
+    const o = [];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
+      o.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]);
+    }
+    return o;
+  }
+  const SHAPES = {
+    klasik: { n: "klasický", lock: true, f: (j) => {
+      const h = 1 + j(0.15), w = 0.42 + j(0.06), nk = 0.2 + j(0.04), sk = j(0.08);
+      const a = [-0.55, 0], b = [-nk + sk, 0.36], c = [sk, h], d = [nk + sk, 0.36], e = [0.55, 0];
+      return [a, ...bez(a, [-0.15, 0], [-0.05 + sk, 0.12], b), ...bez(b, [-w * 1.15 + sk, 0.62], [-w * 0.9 + sk, h], c),
+        ...bez(c, [w * 0.9 + sk, h], [w * 1.15 + sk, 0.62], d), ...bez(d, [0.05 + sk, 0.12], [0.15, 0], e)];
+    } },
+    kulaty: { n: "kulatý", lock: true, f: (j) => {
+      const r = 0.4 + j(0.05), nk = 0.17, vc = 0.25 + Math.sqrt(r * r - nk * nk) + j(0.05), o = [[-nk, 0]];
+      // oblouk z levého krčku dokola přes vršek na pravý krček
+      const s = Math.atan2(0.25 - vc, -nk), e = Math.atan2(0.25 - vc, nk);
+      let span = s - e; if (span < 0) span += 2 * Math.PI;           // po směru hodin přes horní část
+      for (let i = 0; i <= 30; i++) { const a = s - (span * i) / 30; o.push([Math.cos(a) * r, vc + Math.sin(a) * r]); }
+      o.push([nk, 0]); return o;
+    } },
+    rybina: { n: "rybina", lock: true, f: (j) => { const h = 0.85 + j(0.1); return [[-0.22, 0], [-0.42 + j(0.05), h], [0.42 + j(0.05), h], [0.22, 0]]; } },
+    sipka: { n: "šipka", lock: true, f: (j) => { const h = 0.95 + j(0.1); return [[-0.14, 0], [-0.14, 0.38], [-0.44, 0.38], [j(0.06), h], [0.44, 0.38], [0.14, 0.38], [0.14, 0]]; } },
+    srdce: { n: "srdce", lock: true, f: (j) => {
+      const k = 0.9 / 32, a = 0.75, o = [], pts = [];
+      for (let i = 0; i <= 50; i++) { const t = -Math.PI + a + ((2 * Math.PI - 2 * a) * i) / 50;
+        pts.push([16 * Math.sin(t) ** 3 * k, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]); }
+      const y0 = pts[0][1], ymax = Math.max(...pts.map((p) => p[1])), h = 1 + j(0.1);
+      const sc = (y) => 0.28 + ((y - y0) / (ymax - y0)) * (h - 0.28);
+      o.push([pts[0][0], 0]); for (const p of pts) o.push([p[0], sc(p[1])]); o.push([pts[pts.length - 1][0], 0]);
+      return o.reverse().map(([u, v]) => [-u, v]).reverse();
+    } },
+    hvezda: { n: "hvězda", lock: true, f: (j) => {
+      const r1 = 0.46, r2 = 0.2, cy = 0.62 + j(0.05), rot = j(0.25), o = [[-0.13, 0], [-0.13, 0.3]], pts = [];
+      for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 - Math.PI / 5 * 3.5 - (Math.PI / 5) * i * 1 + rot;
+        const r = i % 2 ? r1 : r2; pts.push([Math.cos(-a) * r, cy - Math.sin(-a) * r]); }
+      return o.concat(pts.filter((p) => p[1] > 0.32), [[0.13, 0.3], [0.13, 0]]);
+    } },
+    ctverec: { n: "čtverec", lock: false, f: (j) => { const h = 0.7 + j(0.1); return [[-0.3, 0], [-0.3, h], [0.3, h], [0.3, 0]]; } },
+    zub: { n: "zub", lock: false, f: (j) => [[-0.42, 0], [j(0.08), 0.8 + j(0.1)], [0.42, 0]] },
+    vlna: { n: "vlna", lock: false, wave: true },
+    rovne: { n: "rovné", lock: false, straight: true },
+    mix: { n: "mix", lock: true, mix: true },
+  };
+  const MIXSET = ["klasik", "kulaty", "rybina", "sipka", "srdce"];
+
+  // ---------- náhoda se semínkem
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // ---------- jedna hrana dílku: body od (0,0) do (L,0), zámek do +v * dir
+  function edge(L, cross, type, R, jit) {
+    const S = SHAPES[type === "mix" ? MIXSET[Math.floor(R() * MIXSET.length)] : type];
+    // zámek nesmí narazit do zámku z kolmé hrany ve stejném dílku: max ~1/3 menšího rozměru
+    const m = Math.min(L, cross), t = Math.min(+$("S").value / 100 * m * 1.4, m * 0.33);
+    const j = (k) => (R() * 2 - 1) * k * jit, dir = R() < 0.5 ? 1 : -1;
+    if (S.straight) return [[0, 0], [L, 0]];
+    if (S.wave) { const A = t * 0.35 * dir, o = []; const ph = j(0.6);
+      for (let i = 0; i <= 40; i++) { const u = (L * i) / 40; o.push([u, A * Math.sin((2 * Math.PI * u) / L + ph) * Math.sin((Math.PI * u) / L)]); }
+      return o; }
+    const c = L / 2 + j(0.06) * L, pts = S.f(j);
+    return [[0, 0], ...pts.map(([u, v]) => [c + u * t, v * t * dir]), [L, 0]];
+  }
+
+  // ---------- celé puzzle
+  function build() {
+    const W = +$("W").value || 100, H = +$("H").value || 100, NX = Math.max(1, Math.round(+$("NX").value || 1)), NY = Math.max(1, Math.round(+$("NY").value || 1));
+    const type = cur, jit = +$("J").value / 100, R = rng(+$("SEED").value || 1), rad = Math.max(0, Math.min(+$("R").value || 0, Math.min(W, H) / 2));
+    const fr = Math.max(0, +$("F").value || 0), off = fr > 0 ? fr + 2 : 2;  // okraj v souboru
+    const cw = W / NX, ch = H / NY, lines = [];
+    // vodorovné řezy (mezi řadami): jedna souvislá linka přes celou šířku
+    for (let r = 1; r < NY; r++) { let ln = [];
+      for (let c = 0; c < NX; c++) { const e = edge(cw, ch, type, R, jit); ln = ln.concat((c ? e.slice(1) : e).map(([u, v]) => [c * cw + u, r * ch + v])); }
+      lines.push(ln); }
+    for (let c = 1; c < NX; c++) { let ln = [];
+      for (let r = 0; r < NY; r++) { const e = edge(ch, cw, type, R, jit); ln = ln.concat((r ? e.slice(1) : e).map(([u, v]) => [c * cw - v, r * ch + u])); }
+      lines.push(ln); }
+    const p = (pts) => "M" + pts.map(([x, y]) => `${(x + off).toFixed(3)},${(y + off).toFixed(3)}`).join(" L");
+    const rect = (x, y, w, h, r) => r > 0
+      ? `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} Z`
+      : `M${x},${y} H${x + w} V${y + h} H${x} Z`;
+    const OW = W + 2 * off, back = $("BACK").checked, TW = back ? 2 * OW - 2 : OW, TH = H + 2 * off;
+    let body = `<path d="${rect(off, off, W, H, rad)}"/>` + lines.map((l) => `<path d="${p(l)}"/>`).join("");
+    if (fr > 0) body += `<path d="${rect(2, 2, W + 2 * fr, H + 2 * fr, rad > 0 ? rad + fr : 0)}"/>`;
+    if (back) body += `<path d="${rect(OW, 2, W + 2 * fr, H + 2 * fr, rad > 0 ? rad + fr : 0)}"/>`;   // záda vedle
+    let eng = "";
+    if ($("NUM").checked) { const fs = Math.max(2.5, Math.min(cw, ch) * 0.12);
+      for (let r = 0; r < NY; r++) for (let c = 0; c < NX; c++)
+        eng += `<text x="${(off + c * cw + cw / 2).toFixed(2)}" y="${(off + r * ch + ch / 2 + fs * 0.35).toFixed(2)}" font-size="${fs.toFixed(2)}" text-anchor="middle" font-family="Arial,sans-serif">${r * NX + c + 1}</text>`; }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TW}mm" height="${TH}mm" viewBox="0 0 ${TW} ${TH}">` +
+      `<g fill="none" stroke="#ff0000" stroke-width="0.1" stroke-linejoin="round">${body}</g>` +
+      (eng ? `<g fill="none" stroke="#0000ff" stroke-width="0.1">${eng}</g>` : "") + "</svg>";
+    return { svg, TW, TH, n: NX * NY, cw, ch };
+  }
+
+  // ---------- UI
+  let cur = "klasik";
+  try { cur = localStorage.getItem("puzzleTyp") || cur; } catch (e) {}
+  function icon(k) {
+    const S = SHAPES[k]; if (S.mix) return `<svg viewBox="0 0 54 30"><text x="27" y="20" font-size="14" text-anchor="middle" fill="currentColor">?</text></svg>`;
+    let pts;
+    if (S.straight) pts = [[2, 22], [52, 22]];
+    else pts = edge(50, 50, k, () => 0.5, 0).map(([u, v]) => [2 + u, 22 - Math.abs(v)]);
+    return `<svg viewBox="0 0 54 30"><path d="M${pts.map((q) => q.join(",")).join(" L")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  }
+  $("types").innerHTML = Object.keys(SHAPES).map((k) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${icon(k)}${SHAPES[k].n}</button>`).join("");
+  $("types").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.k;
+    try { localStorage.setItem("puzzleTyp", cur); } catch (er) {}
+    $("types").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); });
+  let last = null;
+  function draw() {
+    $("Sv").textContent = $("S").value; $("Jv").textContent = $("J").value;
+    last = build();
+    const out = $("out"), doc = new DOMParser().parseFromString(last.svg, "image/svg+xml").documentElement;
+    out.setAttribute("viewBox", doc.getAttribute("viewBox")); out.innerHTML = doc.innerHTML;
+    out.querySelectorAll("path").forEach((q) => q.setAttribute("stroke-width", Math.max(last.TW, last.TH) / 700));
+    out.querySelectorAll("g[stroke='#0000ff'] text").forEach((q) => { q.setAttribute("fill", "#2b55c9"); q.setAttribute("stroke", "none"); });
+    $("info").textContent = `${last.n} dílků po ${last.cw.toFixed(1)} × ${last.ch.toFixed(1)} mm · soubor ${last.TW.toFixed(0)} × ${last.TH.toFixed(0)} mm` + (SHAPES[cur].lock ? "" : " · tenhle tvar nedrží, dílky jen leží vedle sebe");
+  }
+  ["W", "H", "NX", "NY", "S", "J", "R", "F", "SEED", "NUM", "BACK"].forEach((k) => $(k).addEventListener("input", draw));
+  $("dice").addEventListener("click", () => { $("SEED").value = Math.floor(Math.random() * 99999); draw(); });
+  $("dl").addEventListener("click", async () => {
+    const name = `puzzle_${$("W").value}x${$("H").value}_${$("NX").value}x${$("NY").value}_${cur}.svg`;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.save_file) return api.save_file(name, last.svg);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([last.svg], { type: "image/svg+xml" })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  fetch("api/health").then((r) => r.json()).then((h) => { $("nav3d").hidden = h.mode !== "exe"; }).catch(() => { $("appsw").hidden = true; });
+  draw();
+})();
+</script>

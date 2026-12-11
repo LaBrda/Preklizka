@@ -28,6 +28,8 @@ stv = (root / "stavby.html").read_text(encoding="utf-8")
 three = "\n".join("<script>\n" + (root / "vendor" / f).read_text(encoding="utf-8").replace("</script", "<\\/script") + "\n</script>" for f in ["three.min.js", "OrbitControls.js"])
 write("stavby_app.html", stv.replace("<!--VENDOR-->", three).replace("__VERSION__", version))
 
+write("puzzle_app.html", (root / "puzzle.html").read_text(encoding="utf-8").replace("__VERSION__", version))
+
 # 3D režim (jen Preklizka.exe): three.js + loadery + JSZip vložené přímo do stránky
 if "--bez-3d" in sys.argv:                                   # Docker: 3D režim se na serveru nepoužívá
     sys.exit(0)

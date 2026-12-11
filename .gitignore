@@ -4,6 +4,7 @@ __pycache__/
 web/index.html
 web/3d.html
 web/stavby_app.html
+web/puzzle_app.html
 Preklizka_stavby/
 Preklizka_modely/
 selftest.log

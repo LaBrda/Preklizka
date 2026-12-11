@@ -1,4 +1,4 @@
-# Překližkové vrstvy
+# BLT – Burdor Laser Tool (dříve Vrstvy Studio)
 
 Z obrázku postavičky udělá řezné SVG pro laser se 3 až 5 vrstvami (černá deska, natřené vrstvy,
 horní vrstva z čistého dřeva s rámečkem). Ovládání běží v prohlížeči, přesný výpočet vrstev dělá
@@ -19,6 +19,13 @@ Přepínač **Obrázek / 3D model** v hlavičce. 3D režim nařeže autíčko ap
 (kolíky, vydlabání, čísla vrstev, gravír detailů z boční fotky na viditelné boky), a uloží SVG desky pro laser.
 Vstup: fotky bok + předek (+ shora) na jednobarevném pozadí, nebo 3D sken OBJ/STL/GLB/PLY
 (např. z RealityScan: 50–100 fotek dokola, výpočet na grafice). Na serveru v Dockeru se režim nezobrazuje.
+
+## Puzzle
+
+Záložka **Puzzle**: řezné linky skládačky jako SVG. Zadáš rozměr, počet dílků v X a Y a typ zámku
+(klasický, kulatý, rybina, šipka, srdce, hvězda, čtverec, zub, vlna, rovné nebo mix), velikost zámku,
+nepravidelnost, zaoblení rohů, rámeček kolem a záda velká jako rámeček. Sousední dílky sdílí jednu
+linku, takže laser každou hranu jede jen jednou. Běží v prohlížeči, i offline.
 
 ## Stavby (domečky, garáže, věže se zámky)
 

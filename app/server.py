@@ -1,4 +1,4 @@
-"""Webový server appky Vrstvy Studio (dříve Překližkové vrstvy) (Docker na serveru nebo Preklizka.exe ve Windows)."""
+"""Webový server appky BLT – Burdor Laser Tool (dříve Vrstvy Studio / Překližkové vrstvy) (Docker na serveru nebo Preklizka.exe ve Windows)."""
 from __future__ import annotations
 
 import base64
@@ -29,7 +29,7 @@ UPDATE_PASSWORD = os.environ.get("UPDATE_PASSWORD", "")
 WEB = BASE / "web"
 DESKTOP = os.environ.get("PREKLIZKA_DESKTOP") == "1"            # běží jako Preklizka.exe (samoaktualizace z GitHubu)
 
-app = FastAPI(title="Vrstvy Studio", docs_url=None, redoc_url=None)
+app = FastAPI(title="BLT – Burdor Laser Tool", docs_url=None, redoc_url=None)
 _lock = threading.Semaphore(int(os.environ.get("MAX_PARALLEL", "1")))   # nezahltit server
 
 
@@ -322,6 +322,11 @@ def model3d():
     if not DESKTOP:                                          # 3D režim jen v Preklizka.exe
         raise HTTPException(404, "3D režim je jen ve Windows verzi (Preklizka.exe).")
     return FileResponse(WEB / "3d.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/puzzle")
+def puzzle_page():
+    return FileResponse(WEB / "puzzle_app.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/stavby")
