@@ -1,4 +1,4 @@
-<title>Vrstvy Studio</title>
+<title>BLT – Burdor Laser Tool</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -145,8 +145,8 @@ header p { margin: 0; color: var(--muted); max-width: 62ch; }
 
 <div class="wrap">
   <header>
-    <h1>Vrstvy Studio <small class="sub">laserové obrazy z překližky</small> <span class="ver" id="ver">v__VERSION__</span></h1>
-    <nav class="appsw" id="appsw" aria-label="Režim" hidden><span aria-current="page">Obrázek</span><a href="3d">3D model</a></nav>
+    <h1>BLT <small class="sub">Burdor Laser Tool · laserové obrazy z překližky</small> <span class="ver" id="ver">v__VERSION__</span></h1>
+    <nav class="appsw" id="appsw" aria-label="Režim" hidden><span aria-current="page">Obrázek</span><a href="3d" id="nav3d">3D model</a><a href="stavby">Stavby</a><a href="puzzle">Puzzle</a></nav>
     <div class="srv" id="srv" hidden>
       <span id="srvInfo"></span>
       <button class="btn" id="updBtn" type="button">Aktualizovat</button>
@@ -435,7 +435,8 @@ header p { margin: 0; color: var(--muted); max-width: 62ch; }
       if (!r.ok) return;
       server = await r.json();
       $("srv").hidden = false;
-      $("appsw").hidden = server.mode !== "exe";
+      $("appsw").hidden = false;
+      $("nav3d").hidden = server.mode !== "exe";
       $("updBtn").hidden = !server.update;
       if (server.ai && server.ai.available) { $("aiSec").hidden = false; $("aiDev").textContent = "počítá " + server.ai.device; setTimeout(cfRefresh, 0); }
       showServer(await latestVersion());

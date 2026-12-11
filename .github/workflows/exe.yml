@@ -2,7 +2,7 @@ name: Windows exe
 
 on:
   push:
-    branches: [main]
+    branches: [main, stavby]
     paths: [app/**, web/**, tools/build_web.py, VERSION, requirements.txt, preklizka.spec, .github/workflows/exe.yml]
   workflow_dispatch:
 
@@ -38,7 +38,19 @@ jobs:
           timeout 400 ./dist/Preklizka.exe --selftest --ai || { report "selftest AI ($?)"; exit 1; }
           cat dist/selftest.log
           rm -rf dist/Preklizka_modely dist/selftest.log
+      - name: Test MCP (Claude Desktop, stdio)
+        shell: bash
+        run: |
+          export PREKLIZKA_STAVBY="$RUNNER_TEMP/stavby"
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"uloz_stavbu","arguments":{"id":"ci","projekt":{"budovy":[{"sirka":80,"hloubka":60,"vyska":50}]}}}}' \
+            | timeout 120 ./dist/Preklizka.exe --mcp > mcp_out.txt
+          head -c 1500 mcp_out.txt; echo
+          grep -q '"id": 2' mcp_out.txt && grep -q 'uloz_stavbu' mcp_out.txt && grep -q 'Uloženo' mcp_out.txt || { echo "::error title=MCP::exe neodpovídá přes stdio"; exit 1; }
+          ls "$RUNNER_TEMP/stavby"
       - name: Vydat verzi
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}

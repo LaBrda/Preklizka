@@ -1,7 +1,8 @@
 """Preklizka.exe – spustí appku lokálně ve vlastním okně (Edge WebView2). Nic se neinstaluje.
 
 Když okno nejde otevřít (chybí WebView2), otevře se appka v prohlížeči.
-Parametr --prohlizec vynutí prohlížeč, --selftest ověří sestavení (CI).
+Parametr --prohlizec vynutí prohlížeč, --selftest ověří sestavení (CI),
+--mcp spustí MCP server pro Claude Desktop (Stavby, bez okna).
 """
 from __future__ import annotations
 
@@ -68,6 +69,16 @@ def selftest() -> int:
                            {"layers": 3, "width": 100}, None, None)
         good = res["svg"].startswith("<?xml") and len(res["layers"]) == 3
         out.append(f"vrstvy {'OK' if good else 'FAIL'}")
+        ok &= good
+        import json as _j
+        import stavby
+        import mcp_stavby
+        vz = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "stavby_vzory" / "hasicarna.json"
+        pr = _j.loads(vz.read_text(encoding="utf-8"))
+        st = stavby.build(pr)
+        good = len(st["listy"]) >= 1 and st["listy"][0].startswith("<svg") and len(stavby.render_png(pr)) > 1000
+        good &= mcp_stavby.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"][0]["name"] == "navod"
+        out.append(f"stavby {'OK' if good else 'FAIL'} ({len(st['dily'])} dílů, varování {st['varovani']})")
         ok &= good
         import ai
         out.append(f"AI zařízení: {ai.device_info()}")
@@ -173,6 +184,13 @@ def wait_up(port: int, timeout: float = 30) -> bool:
 
 def main() -> None:
     multiprocessing.freeze_support()
+    if "--mcp" in sys.argv:                                  # Claude Desktop: stdio, žádné okno ani server
+        base = Path(getattr(sys, "_MEIPASS", app_dir()))
+        vf = base / "VERSION"
+        import mcp_stavby
+        mcp_stavby.main(vf.read_text().strip() if vf.exists() else "dev")
+        import updater
+        updater.hard_exit(0)
     quiet_streams()
     if "--selftest" in sys.argv:
         code = selftest()
@@ -198,7 +216,7 @@ def main() -> None:
 
     import uvicorn
     import server
-    print("Vrstvy Studio", server.VERSION, "na", url)
+    print("BLT – Burdor Laser Tool", server.VERSION, "na", url)
 
     if not use_window:
         if os.environ.get("PREKLIZKA_NO_BROWSER") != "1":
@@ -213,7 +231,7 @@ def main() -> None:
     wait_up(port)
     api = Api()
     try:
-        win = webview.create_window(f"Vrstvy Studio v{server.VERSION}", url, js_api=api,
+        win = webview.create_window(f"BLT – Burdor Laser Tool v{server.VERSION}", url, js_api=api,
                                     width=1440, height=920, min_size=(900, 600), text_select=True)
         api._window = win   # s podtržítkem: pywebview ho neprochází (jinak start „neodpovídá“)
         webview.start(private_mode=False)

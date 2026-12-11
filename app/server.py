@@ -1,4 +1,4 @@
-"""Webový server appky Vrstvy Studio (dříve Překližkové vrstvy) (Docker na serveru nebo Preklizka.exe ve Windows)."""
+"""Webový server appky BLT – Burdor Laser Tool (dříve Vrstvy Studio / Překližkové vrstvy) (Docker na serveru nebo Preklizka.exe ve Windows)."""
 from __future__ import annotations
 
 import base64
@@ -29,7 +29,7 @@ UPDATE_PASSWORD = os.environ.get("UPDATE_PASSWORD", "")
 WEB = BASE / "web"
 DESKTOP = os.environ.get("PREKLIZKA_DESKTOP") == "1"            # běží jako Preklizka.exe (samoaktualizace z GitHubu)
 
-app = FastAPI(title="Vrstvy Studio", docs_url=None, redoc_url=None)
+app = FastAPI(title="BLT – Burdor Laser Tool", docs_url=None, redoc_url=None)
 _lock = threading.Semaphore(int(os.environ.get("MAX_PARALLEL", "1")))   # nezahltit server
 
 
@@ -324,11 +324,68 @@ def model3d():
     return FileResponse(WEB / "3d.html", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/puzzle")
+def puzzle_page():
+    return FileResponse(WEB / "puzzle_app.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/stavby")
+def stavby_page():
+    return FileResponse(WEB / "stavby_app.html", headers={"Cache-Control": "no-cache"})
+
+
+class StavbaIn(BaseModel):
+    projekt: dict
+
+
+def _stavby():
+    import stavby
+    return stavby
+
+
+@app.get("/api/stavby")
+def stavby_list():
+    st = _stavby()
+    if not st.list_projects():                               # první spuštění: vzorová hasičárna
+        import json as _json
+        vz = Path(__file__).resolve().parent / "stavby_vzory" / "hasicarna.json"
+        vz = vz if vz.exists() else BASE / "stavby_vzory" / "hasicarna.json"
+        if vz.exists():
+            st.save_project("Hasicarna", _json.loads(vz.read_text(encoding="utf-8")))
+    return {"stavby": st.list_projects(), "slozka": str(st.data_dir())}
+
+
+@app.get("/api/stavby/{pid}")
+def stavby_get(pid: str):
+    try:
+        proj, mt = _stavby().load_project(pid)
+    except FileNotFoundError:
+        raise HTTPException(404, "Stavba neexistuje.")
+    return {"id": pid, "projekt": proj, "zmeneno": mt}
+
+
+@app.put("/api/stavby/{pid}")
+def stavby_put(pid: str, inp: StavbaIn):
+    sid, mt = _stavby().save_project(pid, inp.projekt)
+    return {"id": sid, "zmeneno": mt}
+
+
+@app.post("/api/stavby-vypocet")
+def stavby_build(inp: StavbaIn):
+    try:
+        return JSONResponse(_stavby().build(inp.projekt))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:                                   # noqa: BLE001
+        raise HTTPException(422, f"Projekt nejde spočítat: {e}")
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "version": VERSION, "update": DESKTOP or bool(WATCHTOWER_URL and WATCHTOWER_TOKEN),
             "updateNeedsPassword": bool(UPDATE_PASSWORD) and not DESKTOP, "mode": "exe" if DESKTOP else "server",
-            "ai": ai_dev(), "window": os.environ.get("PREKLIZKA_WINDOW") == "1"}
+            "ai": ai_dev(), "window": os.environ.get("PREKLIZKA_WINDOW") == "1",
+            "exe": sys.executable if DESKTOP and getattr(sys, "frozen", False) else ""}
 
 
 @app.post("/api/build")
